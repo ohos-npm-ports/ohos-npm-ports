@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 pkgname="oxlint-tsgolint"
 upstream="oxlint-tsgolint"
-version="7.0.2008"
+version="7.0.2009"
 revision=1
 source="https://registry.npmjs.org/${pkgname}/-/${pkgname}-${version}.tgz"
-sha256="0489a00dca2a0637a0af47b33803083b0a9c2582563029b27b166d5b0e718c06"
+sha256="7ee9f43d794ff851744af68c6de84076d542a5bef6849a185e639cbac45a231f"
 dist_tag="latest"
 
 packages=(
