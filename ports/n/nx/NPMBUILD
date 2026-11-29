@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
 pkgname="nx"
 upstream="nx"
-version="24.0.6"
+version="24.1.0"
 revision=1
 source="https://registry.npmjs.org/${pkgname}/-/${pkgname}-${version}.tgz"
-sha256="2889e2c94ceb71aec7e39a0a2657a54feae55c1572867c200a8ba8540314023a"
+sha256="9d6a88c36ccae7aad4ddb295f44ce062792ceabb2cc36cc824715ede98544f5b"
 dist_tag="latest"
 
 packages=(
   "build/nx-${version}"
 )
 vt100_rev=b15dc3b0f7db94167a9c584f1d403899c0cc871d
-wezterm_rev=b538ee29e1e89eeb4832fb35ae095564dce34c29
 resource "vt100" \
   "https://codeload.github.com/JamesHenry/vt100-rust/tar.gz/${vt100_rev}" \
   "644bb51e1072711e8e44da70dbfa69e0bcfd1579a289ea3b9758e4ca26113fc1"
-resource "wezterm" \
-  "https://codeload.github.com/cammisuli/wezterm/tar.gz/${wezterm_rev}" \
-  "d722cb3cd4eea2d5309c6a39a09768cc57099f42aef21f5e527e28eafbd9b542"
 
 build() {
   # nx OpenHarmony port. Both halves are built from source: the native binding
@@ -41,30 +37,16 @@ build() {
   git sparse-checkout set packages/nx
   cd ..
 
-  # Vendor the two cargo git dependencies as tarballs so cargo never has to
-  # speak the git protocol; 0001 re-points them via [patch] sections.
-  mkdir -p gitdeps/wezterm
-
+  # Vendor the remaining cargo git dependency as a tarball so cargo never has
+  # to speak the git protocol; 0001 re-points it via a [patch] section.
+  # portable-pty is a regular crates.io dependency again as of 24.1.0.
   extract_resource "vt100" "$NPMBUILD_WORK_DIR/gitdeps/vt100-rust"
-
-  # Only the pty/ and filedescriptor/ crates of the wezterm monorepo are used.
-  fetch_resource "wezterm" "wezterm.tar.gz"
-  tar -zxf wezterm.tar.gz "wezterm-${wezterm_rev}/pty" "wezterm-${wezterm_rev}/filedescriptor"
-  mv "wezterm-${wezterm_rev}/pty" "wezterm-${wezterm_rev}/filedescriptor" gitdeps/wezterm/
-  rm -rf "wezterm-${wezterm_rev}" wezterm.tar.gz
-
-  # 0002: bump portable-pty's nix 0.25 -> 0.30 (nix >= 0.30 has target_env =
-  # "ohos" gates; 0.25 predates them and its default features don't compile
-  # there) + one tcgetattr call-site fix for the nix 0.26+ AsFd API.
-  cd gitdeps/wezterm
-  patch -p1 <"$NPMBUILD_DIR/patches/0002-portable-pty-nix-bump.patch"
-  cd "$NPMBUILD_WORK_DIR"
 
   # --- apply source patches ---
 
   cd src
   # 0001: exclude jemalloc on target_env = "ohos" (tikv-jemalloc-sys fails to
-  # build there) + the [patch] sections for ../gitdeps, with Cargo.lock updates.
+  # build there) + the [patch] section for ../gitdeps, with Cargo.lock updates.
   patch -p1 <"$NPMBUILD_DIR/patches/0001-nx-source-ohos.patch"
   # 0003: whitelist openharmony; the `as string` cast is needed because
   # @types/node's Platform union has no 'openharmony' member (TS2367).
