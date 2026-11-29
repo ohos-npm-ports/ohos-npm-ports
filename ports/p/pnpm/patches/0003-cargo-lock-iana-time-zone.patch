@@ -1,6 +1,6 @@
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -2675,8 +2675,6 @@ dependencies = [
+@@ -2836,8 +2836,6 @@
  [[package]]
  name = "iana-time-zone"
  version = "0.1.65"

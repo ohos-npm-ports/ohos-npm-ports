@@ -1,7 +1,7 @@
 --- a/pnpm/crates/fs/src/secure_temp_lock.rs
 +++ b/pnpm/crates/fs/src/secure_temp_lock.rs
-@@ -3,11 +3,20 @@
-     path::{Path, PathBuf},
+@@ -7,11 +7,20 @@
+     },
  };
  
 +/// OpenHarmony mounts `/tmp` read-only, so the process-shared lock

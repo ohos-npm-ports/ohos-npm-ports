@@ -1,6 +1,6 @@
 --- a/pnpm/crates/detect-libc/src/lib.rs
 +++ b/pnpm/crates/detect-libc/src/lib.rs
-@@ -70,7 +70,13 @@
+@@ -67,7 +67,13 @@
  /// Map `std::env::consts::OS` to Node's `process.platform` naming.
  /// Only `macos`, `windows`, and `solaris` differ.
 +///
