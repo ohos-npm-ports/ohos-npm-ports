@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 pkgname="datadog-pprof"
 upstream="@datadog/pprof"
-version="5.20.1"
+version="5.21.0"
 revision=1
 dist_tag="latest"
 
@@ -9,10 +9,10 @@ packages=(
   "build/datadog-pprof-${version}"
 )
 source="https://github.com/DataDog/pprof-nodejs/archive/refs/tags/v${version}.tar.gz"
-sha256="bf02f823f81e957370c23986b29a640e1bfbe2b9c81e561fb08d875a445fe9a2"
+sha256="69eed71b3fe66ba7c86db67b6d458e4fcef64084c68cb9741e21c9807f5bfd1a"
 resource "npm" \
   "https://registry.npmjs.org/@datadog/pprof/-/pprof-${version}.tgz" \
-  "0571aa22b7fea9f715a88ae9cf4b9aecdc4a7b1be66fd30bdab63d23841416c9"
+  "fb4441308db3dd2277b4036ebefdf0ee6b176253bb27ad30cdd9379253c8b112"
 
 build() {
   # node-gyp (nan) build: this container's node-gyp already recognizes
