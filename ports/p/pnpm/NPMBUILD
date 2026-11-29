@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 pkgname="pnpm"
 upstream="pnpm"
-version="12.21.0"
+version="12.23.0"
 revision=1
 dist_tag="latest"
 
@@ -13,10 +13,10 @@ slot_name="pnpm-exe.openharmony-arm64"
 work_dir="$NPMBUILD_DIR"
 build_dir="$NPMBUILD_WORK_DIR"
 source="https://github.com/pnpm/pnpm/archive/refs/tags/v${version}.tar.gz"
-sha256="bd6ddc516a5250de1236ee04cbaba0075667d8dbb754760ccaa47f6d0c477052"
+sha256="3ba7d8b386d31406cc95bc35a0b8495188a0846e1943b0af3b48d7ce9a9f1a6e"
 resource "npm" \
   "https://registry.npmjs.org/pnpm/-/pnpm-${version}.tgz" \
-  "0791469382b579869c51827759876616bc3eae5296d8fa880bbc3c9c1e8cf6f7"
+  "6501a897dcfe072e8df2957c94c46f27f71901b28f2e02a167f91e0ac7905859"
 resource "iana_time_zone" \
   "https://static.crates.io/crates/iana-time-zone/iana-time-zone-0.1.65.crate" \
   "e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470"
