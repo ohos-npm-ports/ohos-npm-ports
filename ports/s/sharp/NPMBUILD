@@ -9,6 +9,7 @@ packages=(
   "build/pkg"
 )
 vips_version=8.18.8
+bump_vips_version="config.libvips"
 source="https://registry.npmjs.org/sharp/-/sharp-${version}.tgz"
 sha256="a25cc735c6353da86410bbdbd2d8de88d66f6bf392cb791f2a70c3b784df2022"
 resource "vips" \
@@ -17,7 +18,7 @@ resource "vips" \
 
 build() {
   # Ports sharp (image processing) to OpenHarmony, built natively from source:
-  # a from-scratch libvips 8.18.8 build (this container's rustc/clang host
+  # a from-scratch libvips build (this container's rustc/clang host
   # triple is already aarch64-unknown-linux-ohos, no cross-compile toolchain
   # needed) linked against sharp's own N-API addon.
   #
@@ -108,7 +109,7 @@ build() {
   cp -r sharp-src/dist pkg/dist
   cp -r sharp-src/lib pkg/lib
   cp sharp-src/package.json pkg/package.json
-  (cd pkg && patch -p1 <"$NPMBUILD_DIR/patches/0002-package-json.patch")
+  (cd pkg && manifest_clear_scripts package.json && manifest_set_files package.json dist lib vendor 'src/build/Release/*.node')
   (cd pkg && patch -p1 <"$NPMBUILD_DIR/patches/0003-openharmony-unversioned-addon.patch")
   node --check pkg/dist/sharp.cjs
   node --check pkg/dist/sharp.mjs
@@ -119,8 +120,8 @@ build() {
   # across npm pack/publish and various file: install paths, and the dynamic
   # linker only ever looks up the SONAME string baked into the .node's NEEDED
   # entry anyway.
-  cp "${vips_install}/lib/libvips.so.42.20.8" pkg/vendor/libvips.so.42
-  cp "${vips_install}/lib/libvips-cpp.so.42.20.8" pkg/vendor/libvips-cpp.so.42
+  cp "${vips_install}/lib/libvips.so.42" pkg/vendor/libvips.so.42
+  cp "${vips_install}/lib/libvips-cpp.so.42" pkg/vendor/libvips-cpp.so.42
 
   # The OHOS-patched LLD leaves a placeholder section that makes patchelf
   # reject these binaries, so strip them before updating their RPATHs.
@@ -141,8 +142,6 @@ build() {
   if (n !== 25) throw new Error(`optionalDependencies count: ${n}, expected 25`);
   if (pkg.optionalDependencies["@img/sharp-linux-arm64"] !== process.argv[1])
     throw new Error("sharp platform subpackage version drifted");
-  if (pkg.optionalDependencies["@img/sharp-libvips-linuxmusl-arm64"] !== "1.3.5")
-    throw new Error("libvips platform subpackage version drifted");
   console.log("optionalDependencies preserved:", n, "platform packages");
 ' "${version}"
 

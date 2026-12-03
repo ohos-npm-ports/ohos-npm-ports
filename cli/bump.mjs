@@ -11,6 +11,13 @@ function metadata(port, registry) {
   return JSON.parse(output);
 }
 
+function manifest(port, version, registry) {
+  const args = ['view', `${port.upstream}@${version}`, '--json'];
+  if (registry) args.push('--registry', registry);
+  const output = execFileSync(npmCommand, args, { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
+  return JSON.parse(output);
+}
+
 function latestVersion(port, data) {
   if (!port.versionLine) {
     const version = data['dist-tags']?.[port.upstreamTag];
@@ -65,6 +72,35 @@ function replaceVersionReference(source, version) {
     .replace(/\$\{version\}|\$version(?![A-Za-z0-9_])/g, version);
 }
 
+function hasFieldReference(value, field) {
+  return value.includes(`\${${field}}`) || new RegExp(`\\$${field}(?![A-Za-z0-9_])`).test(value);
+}
+
+function replaceFieldReference(source, field, value) {
+  return source.replace(new RegExp(`\\$\\{${field}\\}|\\$${field}(?![A-Za-z0-9_])`, 'g'), value);
+}
+
+function bumpFields(source) {
+  return Object.fromEntries([...source.matchAll(/^bump_([a-z][a-z0-9_]*)=((?:"[^"]*"|'[^']*'|[^\s#]+))/gm)]
+    .filter((match) => match[1] !== 'false')
+    .map((match) => [match[1], tokenValue(match[2])]));
+}
+
+function manifestValue(manifest, path) {
+  return path.split('.').reduce((value, key) => value?.[key], manifest);
+}
+
+function manifestVersion(value, path) {
+  if (typeof value !== 'string') throw new Error(`Manifest field ${path} must be a version string`);
+  const match = value.match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?/);
+  if (!match) throw new Error(`Manifest field ${path} does not contain a version: ${value}`);
+  return match[0];
+}
+
+function hasResourceReference(url, fields) {
+  return hasVersionReference(url) || Object.keys(fields).some((field) => hasFieldReference(url, field));
+}
+
 export function resourceDeclarations(source) {
   const declarations = [...source.matchAll(/^resource "([a-z][a-z0-9_]*)" \\\n  "([^"\n]+)" \\\n  "([a-f0-9]{64})"$/gm)]
     .map((match) => ({ name: match[1], url: match[2], sha256: match[3], text: match[0] }));
@@ -78,6 +114,9 @@ export function updatePortText(source, values) {
   for (const key of ['version', 'revision', 'sha256']) {
     if (values[key] !== undefined) result = replaceAssignment(result, key, values[key]);
   }
+  for (const [key, value] of Object.entries(values.fields ?? {})) {
+    result = replaceAssignment(result, key, value);
+  }
   if (values.source !== undefined) {
     const current = tokenValue(assignment(result, 'source'));
     if (!hasVersionReference(current)) result = replaceAssignment(result, 'source', values.source);
@@ -85,17 +124,25 @@ export function updatePortText(source, values) {
   for (const update of values.resources ?? []) {
     const declaration = resourceDeclarations(result).find(({ name }) => name === update.name);
     if (!declaration) throw new Error(`NPMBUILD is missing resource ${update.name}`);
-    if (!hasVersionReference(declaration.url)) throw new Error(`resource ${update.name} does not reference version`);
+    if (!hasResourceReference(declaration.url, values.fields ?? {})) throw new Error(`resource ${update.name} does not reference a bumped version field`);
     const text = `resource "${update.name}" \\\n  "${declaration.url}" \\\n  "${update.sha256}"`;
     result = result.replace(declaration.text, text);
   }
   return result;
 }
 
-async function changeFor(port, registry, metadataFor, download) {
+async function changeFor(port, registry, metadataFor, download, manifestFor) {
   const version = latestVersion(port, await metadataFor(port, registry));
   if (!version || compareSemver(version, port.version) <= 0) return null;
   const text = readFileSync(`${port.dir}/NPMBUILD`, 'utf8');
+  const declaredFields = bumpFields(text);
+  const manifest = Object.keys(declaredFields).length > 0 ? await manifestFor(port, version, registry) : null;
+  const fields = {};
+  for (const [field, path] of Object.entries(declaredFields)) {
+    const candidate = manifestVersion(manifestValue(manifest, path), path);
+    const current = manifestVersion(tokenValue(assignment(text, field)), field);
+    fields[field] = compareSemver(candidate, current) < 0 ? current : candidate;
+  }
   const hashes = new Map();
   const shaFor = (url) => {
     if (!hashes.has(url)) hashes.set(url, Promise.resolve(download(url)));
@@ -113,13 +160,14 @@ async function changeFor(port, registry, metadataFor, download) {
   }
   const resources = [];
   for (const declaration of resourceDeclarations(text)) {
-    if (!hasVersionReference(declaration.url)) continue;
+    if (!hasResourceReference(declaration.url, fields)) continue;
     const current = port.resources.find(({ name }) => name === declaration.name);
     if (!current) throw new Error(`resource metadata is missing ${declaration.name}`);
-    const url = replaceVersionReference(declaration.url, version);
+    let url = replaceVersionReference(declaration.url, version);
+    for (const [field, value] of Object.entries(fields)) url = replaceFieldReference(url, field, value);
     resources.push({ name: declaration.name, url, sha256: await shaFor(url) });
   }
-  return { version, revision: '1', source, sha256, resources };
+  return { version, revision: '1', source, sha256, resources, fields };
 }
 
 export async function bumpPorts(root, ports, {
@@ -127,6 +175,7 @@ export async function bumpPorts(root, ports, {
   registry = '',
   output = '',
   metadata: metadataFor = metadata,
+  manifest: manifestFor = manifest,
   download = downloadSha256,
 } = {}) {
   const changed = [];
@@ -137,7 +186,7 @@ export async function bumpPorts(root, ports, {
         console.log(`${port.name}: automatic bump disabled`);
         continue;
       }
-      const change = await changeFor(port, registry, metadataFor, download);
+      const change = await changeFor(port, registry, metadataFor, download, manifestFor);
       if (!change) {
         console.log(`${port.name}: up to date (${port.version}-${port.revision})`);
         continue;

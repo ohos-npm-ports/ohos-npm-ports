@@ -4,8 +4,6 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const ormVersion = '8.0.0-rc.25';
-
 function commandAvailable(command, run) {
   try {
     run(command, ['--version'], { capture: true });
@@ -16,7 +14,10 @@ function commandAvailable(command, run) {
   }
 }
 
-export function setup({ projectDir }) {
+export function setup({ projectDir, version, npmCli, run }) {
+  const manifest = JSON.parse(run(process.execPath, [npmCli, 'view', `prisma@${version}`, '--json'], { capture: true }).stdout);
+  const ormVersion = manifest.dependencies['@prisma/orm-framework'];
+  assert.ok(ormVersion, `prisma@${version} does not declare @prisma/orm-framework`);
   const projectFile = join(projectDir, 'package.json');
   const project = JSON.parse(readFileSync(projectFile, 'utf8'));
   project.dependencies ??= {};
