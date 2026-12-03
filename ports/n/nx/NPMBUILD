@@ -45,9 +45,14 @@ build() {
   # --- apply source patches ---
 
   cd src
-  # 0001: exclude jemalloc on target_env = "ohos" (tikv-jemalloc-sys fails to
-  # build there) + the [patch] section for ../gitdeps, with Cargo.lock updates.
+  # 0001: exclude jemalloc on target_env = "ohos" and re-point vt100 locally.
   patch -p1 <"$NPMBUILD_DIR/patches/0001-nx-source-ohos.patch"
+  if grep -q 'cammisuli/wezterm' Cargo.lock; then
+    echo 'Unexpected wezterm git dependency; update its resource and vendoring before building' >&2
+    exit 1
+  fi
+  grep -q "${vt100_rev}" Cargo.lock
+  cargo update -p vt100-ctt
   # 0003: whitelist openharmony; the `as string` cast is needed because
   # @types/node's Platform union has no 'openharmony' member (TS2367).
   patch -p1 <"$NPMBUILD_DIR/patches/0003-assert-supported-platform.patch"
@@ -60,7 +65,7 @@ build() {
   # --- build the native binding ---
 
   cd src
-  cargo build --release
+  cargo build --release --locked
 
   test -f target/release/libnx.so
   cp target/release/libnx.so nx.openharmony-arm64.node
