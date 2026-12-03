@@ -48,6 +48,29 @@ export function removeScripts(pkg, names) {
   return changed;
 }
 
+export function clearScripts(pkg) {
+  if (pkg.scripts === undefined) return false;
+  if (!pkg.scripts || typeof pkg.scripts !== 'object' || Array.isArray(pkg.scripts)) {
+    throw new Error('scripts must be an object');
+  }
+  delete pkg.scripts;
+  return true;
+}
+
+export function setFiles(pkg, paths) {
+  if (pkg.files !== undefined && !Array.isArray(pkg.files)) throw new Error('files must be an array');
+  const files = [];
+  for (const path of paths) {
+    if (!path || path.startsWith('/') || path.startsWith('!') || path.split('/').includes('..')) {
+      throw new Error(`Unsafe package file path: ${path}`);
+    }
+    if (!files.includes(path)) files.push(path);
+  }
+  if (JSON.stringify(pkg.files) === JSON.stringify(files)) return false;
+  pkg.files = files;
+  return true;
+}
+
 const dependencyFields = new Set(['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']);
 const unsafeNames = new Set(['__proto__', 'prototype', 'constructor']);
 
@@ -121,6 +144,8 @@ function main() {
   const pkg = file ? readManifest(file) : null;
   let changed;
   if (operation === 'add-files') changed = addFiles(pkg, values);
+  else if (operation === 'set-files') changed = setFiles(pkg, values);
+  else if (operation === 'clear-scripts') changed = clearScripts(pkg);
   else if (operation === 'remove-scripts') changed = removeScripts(pkg, values);
   else if (operation === 'set-dependency' && values.length === 3) changed = setDependency(pkg, ...values);
   else if (operation === 'remove-dependencies' && values.length >= 2) changed = removeDependencies(pkg, values[0], values.slice(1));

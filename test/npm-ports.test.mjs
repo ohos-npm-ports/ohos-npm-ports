@@ -572,6 +572,41 @@ test('bump maps npm prerelease versions to source tag versions', async (t) => {
   ]);
 });
 
+test('bump derives dependent versions from the upstream manifest', async (t) => {
+  const { root, dir } = fixture(t);
+  const portFile = join(dir, 'NPMBUILD');
+  const declarations = [
+    'bump_vips_version="config.libvips"',
+    'vips_version=8.18.7',
+    'source="https://registry.npmjs.org/sharp/-/sharp-${version}.tgz"',
+    `sha256="${'a'.repeat(64)}"`,
+    'resource "vips" \\',
+    '  "https://github.com/libvips/libvips/releases/download/v${vips_version}/vips-${vips_version}.tar.xz" \\',
+    `  "${'b'.repeat(64)}"`,
+    '',
+  ].join('\n');
+  writeFileSync(portFile, readFileSync(portFile, 'utf8')
+    .replace('build() { :; }', `${declarations}\nbuild() { :; }`));
+  const port = loadPort(root, dir);
+  const changed = await bumpPorts(root, [port], {
+    write: true,
+    metadata: async () => ({ 'dist-tags': { latest: '1.3.0' } }),
+    manifest: async () => ({ config: { libvips: '>=8.18.8' } }),
+    download: async (url) => {
+      if (url === 'https://registry.npmjs.org/sharp/-/sharp-1.3.0.tgz') return 'd'.repeat(64);
+      if (url === 'https://github.com/libvips/libvips/releases/download/v8.18.8/vips-8.18.8.tar.xz') return 'e'.repeat(64);
+      throw new Error(`Unexpected download: ${url}`);
+    },
+  });
+  assert.equal(changed.length, 1);
+  assert.deepEqual(changed[0].fields, { vips_version: '8.18.8' });
+  const text = readFileSync(portFile, 'utf8');
+  assert.match(text, /vips_version="8.18.8"/);
+  assert.match(text, new RegExp(`sha256="${'d'.repeat(64)}"`));
+  assert.match(text, new RegExp(`"${'e'.repeat(64)}"`));
+  assert.match(text, /vips-\$\{vips_version\}\.tar\.xz/);
+});
+
 test('port assignment updates preserve unrelated fields', () => {
   assert.equal(updatePortText('version="1.0.0"\nrevision=4\ndist_tag="latest"\n', { version: '2.0.0', revision: '1' }), 'version="2.0.0"\nrevision=1\ndist_tag="latest"\n');
 });

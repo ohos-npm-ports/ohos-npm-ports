@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { addFiles, pinDependencies, removeDependencies, removeScripts, setDependency, setImport } from '../cli/manifest.mjs';
+import { addFiles, clearScripts, pinDependencies, removeDependencies, removeScripts, setDependency, setFiles, setImport } from '../cli/manifest.mjs';
 
 const runtime = fileURLToPath(new URL('../cli/runtime.sh', import.meta.url));
 const manifest = fileURLToPath(new URL('../cli/manifest.mjs', import.meta.url));
@@ -31,6 +31,26 @@ test('manifest helpers do not create a restrictive files whitelist', () => {
   assert.throws(() => removeScripts({ scripts: {} }, ['__proto__']), /Unsafe script name/);
 });
 
+test('set files and clear scripts are idempotent and preserve unrelated fields', () => {
+  const pkg = {
+    name: 'demo',
+    files: ['old'],
+    scripts: { build: 'tsc', 'lint-spell': 'cspell .' },
+    optionalDependencies: { one: '1.3.5' },
+  };
+  assert.equal(setFiles(pkg, ['dist', 'lib', 'vendor', 'src/build/Release/*.node']), true);
+  assert.equal(setFiles(pkg, ['dist', 'lib', 'vendor', 'src/build/Release/*.node']), false);
+  assert.equal(clearScripts(pkg), true);
+  assert.equal(clearScripts(pkg), false);
+  assert.deepEqual(pkg, {
+    name: 'demo',
+    files: ['dist', 'lib', 'vendor', 'src/build/Release/*.node'],
+    optionalDependencies: { one: '1.3.5' },
+  });
+  assert.throws(() => setFiles({ files: ['index.js'] }, ['../escape']), /Unsafe package file path/);
+  assert.throws(() => clearScripts({ scripts: [] }), /scripts must be an object/);
+});
+
 test('Bash manifest helpers edit real package.json files', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'npm-ports-manifest-'));
   const file = join(root, 'package.json');
@@ -49,10 +69,11 @@ manifest_set_dependency dependencies "$MANIFEST_FILE" playwright-core 'npm:@ohos
 manifest_remove_dependency dependencies "$MANIFEST_FILE" remove
 manifest_pin_dependencies optionalDependencies "$MANIFEST_FILE" 1.2.3
 manifest_set_import "$MANIFEST_FILE" '#opentui/parser-worker' './parser.worker.js'
+manifest_clear_scripts "$MANIFEST_FILE"
+manifest_set_files "$MANIFEST_FILE" dist lib vendor 'src/build/Release/*.node'
 `], { env });
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {
-    files: ['index.js', 'native/addon.node'],
-    scripts: { build: 'tsc' },
+    files: ['dist', 'lib', 'vendor', 'src/build/Release/*.node'],
     dependencies: { 'playwright-core': 'npm:@ohos-npm-ports/playwright-core@1.64.1-1' },
     optionalDependencies: { one: '1.2.3', two: '1.2.3' },
     imports: { '#opentui/parser-worker': './parser.worker.js' },

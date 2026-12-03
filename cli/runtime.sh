@@ -180,6 +180,24 @@ manifest_remove_script() {
   "$NPM_PORTS_NODE" "$NPM_PORTS_MANIFEST" remove-scripts "$file" "$@"
 }
 
+manifest_clear_scripts() {
+  if [ "$#" -ne 1 ]; then
+    echo 'manifest_clear_scripts requires a package.json' >&2
+    return 64
+  fi
+  "$NPM_PORTS_NODE" "$NPM_PORTS_MANIFEST" clear-scripts "$1"
+}
+
+manifest_set_files() {
+  if [ "$#" -lt 2 ]; then
+    echo 'manifest_set_files requires a package.json and at least one path' >&2
+    return 64
+  fi
+  local file="$1"
+  shift
+  "$NPM_PORTS_NODE" "$NPM_PORTS_MANIFEST" set-files "$file" "$@"
+}
+
 manifest_set_dependency() {
   if [ "$#" -ne 4 ]; then
     echo 'manifest_set_dependency requires a field, package.json, name and value' >&2
