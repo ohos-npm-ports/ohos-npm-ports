@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 pkgname="playwright-core"
 upstream="playwright-core"
-version="1.65.1"
+version="1.65.2"
 revision=1
 source="https://codeload.github.com/microsoft/playwright/tar.gz/refs/tags/v${version}"
-sha256="cee6d08c3ef1cf6511ca25b15d48481d410d3ab7490160fefdbf4ab4ba42634f"
+sha256="c7436416781063fdb0ca969076f5eb522de697c5a5af7601f0cac8e2f657ed51"
 dist_tag="latest"
 
 packages=(
