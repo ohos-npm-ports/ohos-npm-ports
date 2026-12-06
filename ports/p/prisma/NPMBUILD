@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 pkgname="prisma"
 upstream="prisma"
-version="8.0.0-rc.36"
+version="8.0.0-rc.40"
 revision=1
 dist_tag="latest"
 composer_version="0.38.0"
@@ -14,7 +14,7 @@ packages=(
 work_dir="$NPMBUILD_DIR"
 build_dir="$NPMBUILD_WORK_DIR"
 source="https://registry.npmjs.org/${pkgname}/-/${pkgname}-${version}.tgz"
-sha256="dcd463b294c399933fa76d0cc7e0b98c67b17a2795d6369fafcb7f6be317b402"
+sha256="9fbe87d1bf042b7cd907825c086fd62e7847bf368c7b0d8e4c719217a0814615"
 resource "composer" \
   "https://registry.npmjs.org/@prisma/composer/-/composer-${composer_version}.tgz" \
   "6b4a068ba7680515cc08eb977c18cb847198f9cc2021ca56442ff6e3b5df389a"
