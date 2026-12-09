@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 pkgname="nx"
 upstream="nx"
-version="24.1.0"
+version="24.1.1"
 revision=1
 source="https://registry.npmjs.org/${pkgname}/-/${pkgname}-${version}.tgz"
-sha256="9d6a88c36ccae7aad4ddb295f44ce062792ceabb2cc36cc824715ede98544f5b"
+sha256="7167f90e881990a4cf0ffe898e29937d43b1f0e0b69af0d2455f35a89aab2a40"
 dist_tag="latest"
 
 packages=(
